@@ -103,6 +103,8 @@
 </style>
 <link rel="icon" type="image/svg+xml" href="logo-icon.svg">
 
+<div id="ann"></div>
+
 <nav>
   <div class="wrap">
     <a href="#" class="mark"><img src="logo-nav.png" alt="" height="40"><span>Joy Box<i>.</i></span></a>
@@ -334,7 +336,7 @@
       </div>
     </div>
     © 2026 Joy Box Company. Every purchase sends a Joy Box to a disabled kid.
-    <div style="margin-top:10px;font-size:12.5px"><b id="visit-count">—</b> visits since 25 November 2026</div>
+    <div style="margin-top:10px;font-size:12.5px" id="visit-line"><b id="visit-count">17</b> views<span id="visit-since"> · week of 14&ndash;20 December 2026</span></div>
     <div style="margin-top:8px;font-size:11.5px;opacity:.85">We count page visits with Google Analytics to see whether people are finding us. We never sell or share anything you send us, and the details you give when you order are only used to pack and deliver the box.</div>
   </div>
 </footer>
@@ -347,9 +349,16 @@
      Music is opt-in now — it never autoplays.
      ============================================================ -->
 <style>
+  /* The announcement sits at the very top of the page, above the nav,
+     and scrolls away normally. It is deliberately NOT sticky: the nav
+     already claims top:0, and two sticky bars stack on top of each
+     other the moment you scroll. */
   #ann{display:none;background:linear-gradient(90deg,#e02047,#7b3bd0);color:#fff;text-align:center;
-    padding:10px 20px;font-size:13px;font-weight:600;letter-spacing:.01em;
-    position:sticky;top:0;z-index:60}
+    padding:16px 20px;font-size:19px;line-height:1.4;font-weight:700;letter-spacing:.01em;
+    position:relative;z-index:60;
+    /* long words with no spaces must wrap, or they push the page sideways */
+    overflow-wrap:anywhere;word-break:break-word}
+  @media(max-width:600px){ #ann{font-size:16px;padding:13px 16px} }
   #player{position:fixed;left:24px;bottom:24px;z-index:900;display:flex;align-items:center;
     gap:12px;background:rgba(255,255,255,.94);backdrop-filter:blur(12px);
     border:2px solid var(--line);border-radius:100px;padding:9px 18px 9px 9px;
@@ -385,8 +394,6 @@
     border-radius:9px;font-weight:600;font-size:14px;cursor:pointer;font-family:inherit}
   @media(max-width:600px){ #player .t,#player .a{display:none} }
 </style>
-
-<div id="ann"></div>
 
 <div id="player">
   <button id="pbtn" aria-label="Play the Joy Box song">▶</button>

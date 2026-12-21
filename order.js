@@ -6,10 +6,34 @@ let submitted = false;   // one order per page load, no matter what
 
 let selectedBox = '';
 
+/* ------------------------------------------------------------------
+   Analytics. Google Analytics counts visits on its own, but it has no
+   idea what counts as succeeding here — that is why Key Events read
+   zero. These three calls tell it. Together they make a funnel:
+
+     start_order   someone picked a box
+     place_order   the order actually saved  <- mark as a Key Event
+     order_failed  they tried and it broke
+
+   The last one matters most. Without it, a buyer who hits an error
+   looks exactly like a buyer who wandered off, and we would never
+   know the difference.
+
+   It never throws: if GA is blocked, offline, or just hasn't loaded,
+   the order must still go through. Analytics is never allowed to be
+   the reason a box doesn't get sent.
+   ------------------------------------------------------------------ */
+function track(event, params) {
+  try {
+    if (typeof gtag === 'function') gtag('event', event, params || {});
+  } catch (e) { /* analytics must never break an order */ }
+}
+
 function selectBox(el, name) {
   document.querySelectorAll('.box-opt').forEach(o => o.classList.remove('selected'));
   el.classList.add('selected');
   selectedBox = name;
+  track('start_order', { box: name });
 }
 
 async function submitOrder() {
@@ -71,17 +95,20 @@ async function submitOrder() {
       // that is where every duplicate order came from. Show the confirmation
       // instead and leave the button dead for good.
       submitted = true;
+      track('place_order', { box: selectedBox });
       document.getElementById('confirm-email').textContent = email;
       document.getElementById('success').style.display = 'block';
       document.getElementById('success').scrollIntoView({ behavior: 'smooth' });
       btn.textContent = '✅ ORDER PLACED!';
       btn.disabled = true;
     } else {
+      track('order_failed', { box: selectedBox, reason: 'http_' + res.status });
       btn.disabled = false;
       btn.textContent = '🎁 PLACE ORDER';
       alert('Something went wrong. Try again!');
     }
   } catch(e) {
+    track('order_failed', { box: selectedBox, reason: 'network' });
     btn.disabled = false;
     btn.textContent = '🎁 PLACE ORDER';
     alert('Something went wrong. Try again!');

@@ -33,14 +33,36 @@
     }).catch(() => { /* never let a counter break the page */ });
   }
 
-  // show the total wherever the page asks for it
-  const out = document.getElementById('visit-count');
+  /* Show the total, and say honestly when counting actually began.
+
+     The date is read from the oldest row rather than written into the
+     page, because a hardcoded date goes on claiming to have counted a
+     period it never counted. For a month this footer said "visits since
+     25 November" while the table did not exist and the count was zero.
+     If there is nothing to report, the line stays hidden. */
+  const out  = document.getElementById('visit-count');
+  const line = document.getElementById('visit-line');
+  const since = document.getElementById('visit-since');
   if (!out) return;
-  fetch(SB + '/rest/v1/visits?select=id', {
-    headers: Object.assign({ Prefer: 'count=exact', Range: '0-0' }, H)
-  }).then(r => {
+
+  const show = (total, firstISO) => {
+    out.textContent = Number(total).toLocaleString();
+    if (since && firstISO) {
+      since.textContent = ' since ' + new Date(firstISO).toLocaleDateString('en-GB',
+        { day: 'numeric', month: 'long', year: 'numeric' });
+    }
+    if (line) line.style.display = '';
+  };
+
+  // oldest row first: gives the count and the real start date in one request
+  fetch(SB + '/rest/v1/visits?select=created_at&order=created_at.asc&limit=1', {
+    headers: Object.assign({ Prefer: 'count=exact' }, H)
+  }).then(async r => {
+    if (!r.ok) return;                       // table missing - leave the line hidden
     const range = r.headers.get('content-range');
     const total = range ? range.split('/')[1] : null;
-    if (total && total !== '*') out.textContent = Number(total).toLocaleString();
+    if (!total || total === '*' || Number(total) === 0) return;
+    const rows = await r.json();
+    show(total, rows[0] && rows[0].created_at);
   }).catch(() => {});
 })();
