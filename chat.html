@@ -259,23 +259,36 @@ function renderChat(sessions) {
   if (!activeSession || !sessions[activeSession]) return;
   const msgs = sessions[activeSession];
   const visitorName = msgs.find(m => m.sender === 'visitor')?.name || 'Visitor';
+  const area = document.getElementById('chat-area');
 
-  document.getElementById('chat-area').innerHTML = `
-    <div class="chat-messages" id="chat-messages">
-      ${msgs.map(m => `
+  // Build the shell (messages + reply bar) only once per conversation.
+  // Rebuilding it on every 3-second refresh wiped whatever was being
+  // typed and threw the cursor out of the box.
+  if (area.dataset.session !== activeSession) {
+    area.dataset.session = activeSession;
+    area.innerHTML = `
+      <div class="chat-messages" id="chat-messages"></div>
+      <div class="reply-bar">
+        <input id="reply-input" onkeydown="if(event.key==='Enter')sendMsg()">
+        <button onclick="sendMsg()">Send</button>
+      </div>
+    `;
+    document.getElementById('reply-input').focus();
+  }
+  document.getElementById('reply-input').placeholder = 'Reply to ' + visitorName + '...';
+
+  // Only redraw the bubbles, and only when they have actually changed.
+  const html = msgs.map(m => `
         <div class="msg ${m.sender}">
           <div class="msg-bubble">${m.message}</div>
           <div class="msg-meta">${m.name} · ${timeAgo(m.created_at)}</div>
         </div>
-      `).join('')}
-    </div>
-    <div class="reply-bar">
-      <input id="reply-input" placeholder="Reply to ${visitorName}..." onkeydown="if(event.key==='Enter')sendMsg()">
-      <button onclick="sendMsg()">Send</button>
-    </div>
-  `;
+      `).join('');
   const cm = document.getElementById('chat-messages');
-  if (cm) cm.scrollTop = cm.scrollHeight;
+  if (cm.innerHTML !== html) {
+    cm.innerHTML = html;
+    cm.scrollTop = cm.scrollHeight;
+  }
 }
 
 function selectSession(sid) {
